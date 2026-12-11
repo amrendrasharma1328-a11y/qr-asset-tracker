@@ -103,6 +103,10 @@ router.get('/users', requireRole('admin', 'department_head'), async (req, res, n
       params.push(parsed.data.role);
       where.push(`u.role=$${params.length}`);
     }
+    if (parsed.data.role === 'staff') {
+      params.push(true);
+      where.push(`u.is_active=$${params.length}`);
+    }
     const { rows } = await query(
       `SELECT u.id,u.name,u.email,u.role,u.department_id,u.is_active,u.created_at,d.name AS department_name,d.code AS department_code
        FROM users u LEFT JOIN departments d ON d.id=u.department_id

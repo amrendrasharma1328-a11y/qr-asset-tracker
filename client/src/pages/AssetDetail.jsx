@@ -16,9 +16,14 @@ function AllotForm({ asset, onClose, onSaved }) {
   const [userId, setUserId] = useState('');
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
+  const [loadingUsers, setLoadingUsers] = useState(true);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    api(`/management/users?department_id=${asset.department_id}&role=staff`).then((d) => setUsers(d.users)).catch((e) => setError(e.message));
+    setLoadingUsers(true);
+    api(`/management/users?department_id=${asset.department_id}&role=staff`)
+      .then((d) => setUsers(d.users))
+      .catch((e) => setError(e.message))
+      .finally(() => setLoadingUsers(false));
   }, [asset.department_id]);
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setError('');
@@ -27,9 +32,12 @@ function AllotForm({ asset, onClose, onSaved }) {
   };
   return <Modal title="Allot asset" onClose={onClose}><form onSubmit={submit} className="form-grid">
     {error && <div className="error full">{error}</div>}
-    <label className="full">Staff member<select required value={userId} onChange={(e) => setUserId(e.target.value)}><option value="">Select staff</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
+    <label className="full">Staff member<select required disabled={loadingUsers || users.length === 0} value={userId} onChange={(e) => setUserId(e.target.value)}>
+      <option value="">{loadingUsers ? 'Loading staff…' : users.length ? 'Select staff' : 'No active staff in this department'}</option>
+      {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+    </select>{!loadingUsers && users.length === 0 && <small className="faint">Add an active staff account in Management for this department.</small>}</label>
     <label className="full">Reason / notes<textarea value={reason} maxLength="500" onChange={(e) => setReason(e.target.value)} /></label>
-    <div className="form-actions full"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy}>{busy ? 'Allotting…' : 'Allot asset'}</button></div>
+    <div className="form-actions full"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy || loadingUsers || users.length === 0}>{busy ? 'Allotting…' : 'Allot asset'}</button></div>
   </form></Modal>;
 }
 
@@ -40,9 +48,16 @@ function TransferForm({ asset, departments, onClose, onSaved }) {
   const [room, setRoom] = useState(asset.room);
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
+  const [loadingUsers, setLoadingUsers] = useState(true);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    api(`/management/users?department_id=${departmentId}&role=staff`).then((d) => setUsers(d.users)).catch(() => setUsers([]));
+    setLoadingUsers(true);
+    setError('');
+    setUsers([]);
+    api(`/management/users?department_id=${departmentId}&role=staff`)
+      .then((d) => setUsers(d.users))
+      .catch((e) => setError(e.message))
+      .finally(() => setLoadingUsers(false));
   }, [departmentId]);
   const submit = async (e) => {
     e.preventEvent?.();
@@ -55,7 +70,10 @@ function TransferForm({ asset, departments, onClose, onSaved }) {
   return <Modal title="Transfer asset" onClose={onClose}><form onSubmit={submit} className="form-grid">
     {error && <div className="error full">{error}</div>}
     <label>Target department<select required value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setUserId(''); }}>{departments.map((d) => <option key={d.id} value={d.id}>{d.code} · {d.name}</option>)}</select></label>
-    <label>New holder<select value={userId} onChange={(e) => setUserId(e.target.value)}><option value="">Unassigned / department asset</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
+    <label>New holder<select disabled={loadingUsers} value={userId} onChange={(e) => setUserId(e.target.value)}>
+      <option value="">{loadingUsers ? 'Loading staff…' : users.length ? 'Unassigned / department asset' : 'No active staff in this department'}</option>
+      {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+    </select>{!loadingUsers && users.length === 0 && <small className="faint">You can still transfer the asset without assigning a staff member.</small>}</label>
     <label className="full">New room / location<input required maxLength="40" value={room} onChange={(e) => setRoom(e.target.value)} /></label>
     <label className="full">Reason (required)<textarea required minLength="3" maxLength="500" value={reason} onChange={(e) => setReason(e.target.value)} /></label>
     <div className="form-actions full"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy}>{busy ? 'Transferring…' : 'Transfer asset'}</button></div>
