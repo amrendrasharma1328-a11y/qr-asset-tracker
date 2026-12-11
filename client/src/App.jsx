@@ -9,6 +9,8 @@ import QRPage from './pages/QRPage.jsx';
 import Reports from './pages/Reports.jsx';
 import Activity from './pages/Activity.jsx';
 import Management from './pages/Management.jsx';
+import Signup from './pages/Signup.jsx';
+import Requests from './pages/Requests.jsx';
 import Landing from './pages/Landing.jsx';
 
 function Protected({ children }) {
@@ -25,6 +27,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <Login />} />
+      <Route path="/signup" element={user ? <Navigate to="/dashboard" replace /> : <Signup />} />
       <Route path="/qr/:identifier" element={<QRPage />} />
       <Route element={<Protected><Layout /></Protected>}>
         <Route path="dashboard" element={<Dashboard />} />
@@ -33,6 +36,7 @@ export default function App() {
         <Route path="reports" element={<Reports />} />
         <Route path="activity" element={<Activity />} />
         <Route path="management" element={<Management />} />
+        <Route path="requests" element={<Requests />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -86,6 +86,12 @@ export default function Layout() {
           {NAV.filter((n) => n.to !== '/management' || user.role === 'admin').map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === '/dashboard'} className="nav-item"><Icon d={n.icon} />{n.label}</NavLink>
           ))}
+          {user.role !== 'staff' && (
+            <NavLink to="/requests" className="nav-item">
+              <Icon d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM19 8v6M22 11h-6" />
+              Requests
+            </NavLink>
+          )}
           {user.role === 'admin' && <NavLink to="/management" className="nav-item"><Icon d="M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6v.2h-4V21a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1-2.8-2.8.1-.1a1.7 1.7 0 00.3-1.9A1.7 1.7 0 003 14H3v-4h.1a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 001.9.3A1.7 1.7 0 0011 3V3h4v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1L20.8 7l-.1.1a1.7 1.7 0 00-.3 1.9 1.7 1.7 0 001.6 1h.2v4H22a1.7 1.7 0 00-2.6 1z" />Management</NavLink>}
         </nav>
         <div className="side-foot">

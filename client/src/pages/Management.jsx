@@ -19,9 +19,15 @@ function UserForm({ departments, onClose, onSaved }) {
   const [error, setError] = useState('');
   const submit = async (e) => {
     e.preventDefault(); setError('');
-    try { await api('/management/users', { method: 'POST', body: { ...form, department_id: form.role === 'admin' ? null : Number(form.department_id) } }); onSaved(); } catch (e) { setError(e.message); }
+    try {
+      const body = { ...form, department_id: form.role === 'admin' ? null : Number(form.department_id) };
+      if (!body.email) delete body.email;
+      if (!body.password) delete body.password;
+      await api('/management/users', { method: 'POST', body });
+      onSaved();
+    } catch (e) { setError(e.message); }
   };
-  return <div className="modal-backdrop"><Frame className="modal"><div className="modal-head"><h2>Add user</h2><button className="icon-btn" onClick={onClose}>×</button></div><form onSubmit={submit} className="form-grid">{error && <div className="error full">{error}</div>}<label className="full">Full name<input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label><label>Email<input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label><label>Temporary password<input required type="password" minLength="8" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label><label>Role<select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>{Object.keys(ROLE_LABEL).map((role) => <option key={role} value={role}>{ROLE_LABEL[role]}</option>)}</select></label>{form.role !== 'admin' && <label>Department<select required value={form.department_id} onChange={(e) => setForm({ ...form, department_id: e.target.value })}><option value="">Select department</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.code} · {d.name}</option>)}</select></label>}<div className="form-actions full"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn primary">Create user</button></div></form></Frame></div>;
+  return <div className="modal-backdrop"><Frame className="modal"><div className="modal-head"><h2>Add user</h2><button className="icon-btn" onClick={onClose}>×</button></div><form onSubmit={submit} className="form-grid">{error && <div className="error full">{error}</div>}<label className="full">Full name<input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label><label>Email<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label><label>Temporary password<input type="password" minLength="8" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label><label>Role<select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>{Object.keys(ROLE_LABEL).map((role) => <option key={role} value={role}>{ROLE_LABEL[role]}</option>)}</select></label>{form.role !== 'admin' && <label>Department<select required value={form.department_id} onChange={(e) => setForm({ ...form, department_id: e.target.value })}><option value="">Select department</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.code} · {d.name}</option>)}</select></label>}<div className="form-actions full"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn primary">Create user</button></div></form></Frame></div>;
 }
 
 export default function Management() {

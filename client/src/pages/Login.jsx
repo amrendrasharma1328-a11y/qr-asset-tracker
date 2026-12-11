@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { Frame } from '../components/ui.jsx';
 
@@ -33,7 +33,7 @@ export default function Login() {
           {error && <div className="error" role="alert">{error}</div>}
           <button className="btn primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>
-        <p className="faint dev-hint mono">dev: admin@college.edu / Password@123</p>
+        <p className="faint dev-hint">Staff and new here? <Link to="/signup">Request access</Link></p>
       </Frame>
     </div>
   );

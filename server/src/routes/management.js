@@ -30,21 +30,41 @@ router.get('/departments', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+
 router.post('/departments', requireRole('admin'), async (req, res, next) => {
+  const p = parse(z.object({
+    code: z.string().trim().toUpperCase().min(2).max(10)
+      .regex(/^[A-Z0-9]+$/, 'Code can only have letters and numbers'),
+    name: z.string().trim().min(2).max(120),
+  }), req.body, res);
+  if (!p) return;
+
+  const headEmail = `head.${p.code.toLowerCase()}@college.edu`;
+  const headPassword = process.env.DEFAULT_HEAD_PASSWORD || 'Password@123';
+  const client = await pool.connect();
   try {
-    const p = parse(z.object({
-      code: z.string().trim().toUpperCase().min(2).max(10),
-      name: z.string().trim().min(2).max(120),
-    }), req.body, res);
-    if (!p) return;
-    const { rows } = await query(
+    await client.query('BEGIN');
+    const dept = await client.query(
       'INSERT INTO departments(code,name) VALUES($1,$2) RETURNING *',
       [p.code, p.name],
     );
-    res.status(201).json({ department: rows[0] });
+    const hash = await bcrypt.hash(headPassword, 12);
+    const head = await client.query(
+      `INSERT INTO users(name,email,password_hash,role,department_id)
+       VALUES($1,$2,$3,'department_head',$4)
+       RETURNING id,name,email,role,department_id`,
+      [`Head of ${p.name}`, headEmail, hash, dept.rows[0].id],
+    );
+    await client.query('COMMIT');
+    res.status(201).json({ department: dept.rows[0], head: head.rows[0] });
   } catch (e) {
-    if (e.code === '23505') return res.status(409).json({ error: 'Department code or name already exists' });
+    await client.query('ROLLBACK').catch(() => { });
+    if (e.code === '23505') {
+      return res.status(409).json({ error: 'Department code, name or head email already exists' });
+    }
     next(e);
+  } finally {
+    client.release();
   }
 });
 
@@ -189,7 +209,7 @@ router.patch('/users/:id', requireRole('admin'), async (req, res, next) => {
       await client.query('COMMIT');
       res.json({ user: updated.rows[0] });
     } catch (e) {
-      await client.query('ROLLBACK').catch(() => {});
+      await client.query('ROLLBACK').catch(() => { });
       throw e;
     } finally { client.release(); }
   } catch (e) { next(e); }

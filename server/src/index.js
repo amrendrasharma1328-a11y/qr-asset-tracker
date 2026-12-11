@@ -11,6 +11,7 @@ import publicRoutes from './routes/public.js';
 import reportsRoutes from './routes/reports.js';
 import activityRoutes from './routes/activity.js';
 import managementRoutes from './routes/management.js';
+import signupRoutes from './routes/signup.js';
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   console.error('JWT_SECRET must be set and at least 32 characters'); process.exit(1);
@@ -40,6 +41,8 @@ app.use('/api/public', publicRoutes);
 app.use('/api/reports', reportsRoutes);
 app.use('/api/activity', activityRoutes);
 app.use('/api/management', managementRoutes);
+app.use('/api/signup', signupRoutes);
+
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 if (process.env.SERVE_CLIENT === 'true') {
