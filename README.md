@@ -248,7 +248,7 @@ Set this frontend build variable to the public backend URL:
 VITE_API_URL=https://your-api.example.com
 ```
 
-This repository includes `client/.env.production` with the current deployed backend URL.
+The Vercel deployment uses `client/api/[...path].js` to proxy `/api/*` to the configured backend, so the browser never needs cross-origin API requests.
 
 The frontend will otherwise call `/api` on the static host, which produces a 404 when the backend is deployed separately.
 
