@@ -29,6 +29,23 @@ BEGIN
   END IF;
 END $$;
 
+CREATE TABLE IF NOT EXISTS signup_requests (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  department_id INT NOT NULL REFERENCES departments(id),
+  password_hash TEXT NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'approved', 'rejected')),
+  user_id INT REFERENCES users(id),
+  decided_by INT REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decided_at TIMESTAMPTZ
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pending_signup_request
+  ON signup_requests(department_id, lower(name))
+  WHERE status='pending';
+
 CREATE SEQUENCE IF NOT EXISTS asset_code_seq;
 SELECT setval('asset_code_seq', GREATEST((SELECT COALESCE(max(id), 0) FROM assets), 1), true);
 CREATE INDEX IF NOT EXISTS idx_assets_search ON assets USING gin (

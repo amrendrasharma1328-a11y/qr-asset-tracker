@@ -1,4 +1,4 @@
-DROP TABLE IF EXISTS activity_log, asset_transfers, asset_allotments, assets, users, departments CASCADE;
+DROP TABLE IF EXISTS signup_requests, activity_log, asset_transfers, asset_allotments, assets, users, departments CASCADE;
 DROP TYPE IF EXISTS user_role, asset_status CASCADE;
 DROP SEQUENCE IF EXISTS asset_code_seq;
 
@@ -23,6 +23,22 @@ CREATE TABLE users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK (role = 'admin' OR department_id IS NOT NULL)
 );
+
+CREATE TABLE signup_requests (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  department_id INT NOT NULL REFERENCES departments(id),
+  password_hash TEXT NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'approved', 'rejected')),
+  user_id INT REFERENCES users(id),
+  decided_by INT REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decided_at TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX uq_pending_signup_request
+  ON signup_requests(department_id, lower(name))
+  WHERE status='pending';
 
 CREATE TABLE assets (
   id SERIAL PRIMARY KEY,
