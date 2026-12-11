@@ -1,5 +1,6 @@
 DROP TABLE IF EXISTS activity_log, asset_transfers, asset_allotments, assets, users, departments CASCADE;
 DROP TYPE IF EXISTS user_role, asset_status CASCADE;
+DROP SEQUENCE IF EXISTS asset_code_seq;
 
 CREATE TYPE user_role AS ENUM ('admin', 'department_head', 'staff');
 CREATE TYPE asset_status AS ENUM ('in_use', 'in_store', 'under_repair', 'disposed');
@@ -26,6 +27,7 @@ CREATE TABLE users (
 CREATE TABLE assets (
   id SERIAL PRIMARY KEY,
   asset_code VARCHAR(30) UNIQUE NOT NULL,
+  qr_identifier VARCHAR(64) UNIQUE NOT NULL,
   name VARCHAR(160) NOT NULL,
   category VARCHAR(60) NOT NULL,
   purchase_date DATE NOT NULL,
@@ -38,6 +40,8 @@ CREATE TABLE assets (
 );
 CREATE INDEX idx_assets_dept ON assets(department_id);
 CREATE INDEX idx_assets_status ON assets(status);
+CREATE INDEX idx_assets_search ON assets USING gin (to_tsvector('simple', asset_code || ' ' || name || ' ' || category || ' ' || room));
+CREATE SEQUENCE asset_code_seq START 1;
 
 CREATE TABLE asset_allotments (
   id SERIAL PRIMARY KEY,
@@ -52,15 +56,30 @@ CREATE INDEX idx_allot_user ON asset_allotments(user_id) WHERE returned_at IS NU
 
 CREATE TABLE asset_transfers (
   id SERIAL PRIMARY KEY,
-  asset_id INT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+  asset_id INT NOT NULL REFERENCES assets(id) ON DELETE RESTRICT,
   from_department_id INT REFERENCES departments(id),
   to_department_id INT REFERENCES departments(id),
+  from_user_id INT REFERENCES users(id),
+  to_user_id INT REFERENCES users(id),
   from_room VARCHAR(40),
   to_room VARCHAR(40),
   transferred_by INT REFERENCES users(id),
+  action VARCHAR(20) NOT NULL CHECK (action IN ('allotted', 'transferred', 'returned')),
   reason TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX idx_transfers_asset ON asset_transfers(asset_id, created_at DESC);
+
+CREATE OR REPLACE FUNCTION prevent_transfer_history_changes()
+RETURNS TRIGGER AS $$
+BEGIN
+  RAISE EXCEPTION 'Asset transfer history is immutable';
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER asset_transfers_immutable
+BEFORE UPDATE OR DELETE ON asset_transfers
+FOR EACH ROW EXECUTE FUNCTION prevent_transfer_history_changes();
 
 CREATE TABLE activity_log (
   id SERIAL PRIMARY KEY,

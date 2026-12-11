@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import fs from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { pool } from './db.js';
 
 // Deterministic PRNG so seed data is reproducible
@@ -59,9 +60,9 @@ async function main() {
       const room = status === 'in_store' ? ROOMS[c].at(-1) : pick(ROOMS[c]);
       const code = `${c}-${pd.getFullYear()}-${String(++n).padStart(4, '0')}`;
       const { id } = (await pool.query(
-        `INSERT INTO assets(asset_code,name,category,purchase_date,cost,department_id,room,status,created_at,updated_at)
-         VALUES($1,$2,$3,$4::date,$5,$6,$7,$8,$4::timestamptz,$9) RETURNING id`,
-        [code, name, category, pd, cost, dept[c], room, status, daysAgo(Math.floor(rnd() * 30))])).rows[0];
+        `INSERT INTO assets(asset_code,qr_identifier,name,category,purchase_date,cost,department_id,room,status,created_at,updated_at)
+         VALUES($1,$2,$3,$4,$5::date,$6,$7,$8,$9,$5::timestamptz,$10) RETURNING id`,
+        [code, randomUUID(), name, category, pd, cost, dept[c], room, status, daysAgo(Math.floor(rnd() * 30))])).rows[0];
 
       await pool.query(`INSERT INTO activity_log(asset_id,user_id,department_id,action,details,created_at) VALUES($1,$2,$3,'created',$4,$5)`,
         [id, heads[c], dept[c], `Registered ${name} in ${room}`, daysAgo(Math.floor(rnd() * 40))]);
@@ -75,7 +76,7 @@ async function main() {
       // some transfers
       if (rnd() < 0.15) {
         const codes = Object.keys(dept), to = pick(codes.filter((x) => x !== c));
-        await pool.query(`INSERT INTO asset_transfers(asset_id,from_department_id,to_department_id,from_room,to_room,transferred_by,reason,created_at) VALUES($1,$2,$3,$4,$5,$6,'Reallocation per requirement',$7)`,
+        await pool.query(`INSERT INTO asset_transfers(asset_id,from_department_id,to_department_id,from_room,to_room,transferred_by,action,reason,created_at) VALUES($1,$2,$3,$4,$5,$6,'transferred','Reallocation per requirement',$7)`,
           [id, dept[to], dept[c], ROOMS[to].at(-1), room, admin, daysAgo(Math.floor(rnd() * 30))]);
         await pool.query(`INSERT INTO activity_log(asset_id,user_id,department_id,action,details,created_at) VALUES($1,$2,$3,'transferred',$4,$5)`, [id, admin, dept[c], `Transferred ${to} → ${c}`, daysAgo(Math.floor(rnd() * 30))]);
       }
