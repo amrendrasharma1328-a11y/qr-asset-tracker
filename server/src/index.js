@@ -2,6 +2,8 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import authRoutes from './routes/auth.js';
 import assetRoutes from './routes/assets.js';
 import dashboardRoutes from './routes/dashboard.js';
@@ -14,8 +16,17 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   console.error('JWT_SECRET must be set and at least 32 characters'); process.exit(1);
 }
 const app = express();
+if (process.env.TRUST_PROXY === 'true') app.set('trust proxy', 1);
 app.use(helmet());
-app.use(cors({ origin: process.env.CLIENT_ORIGIN?.split(',') || 'http://localhost:5173' }));
+const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((origin) => origin.trim());
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    const error = new Error('Origin is not allowed by CORS');
+    error.status = 403;
+    callback(error);
+  },
+}));
 app.use(express.json({ limit: '100kb' }));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
@@ -28,9 +39,14 @@ app.use('/api/activity', activityRoutes);
 app.use('/api/management', managementRoutes);
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+if (process.env.SERVE_CLIENT === 'true') {
+  const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
+  app.use(express.static(clientDist));
+  app.get('*splat', (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+}
 app.use((err, _req, res, _next) => {
   console.error(err);
-  res.status(500).json({ error: 'Something went wrong on the server' });
+  res.status(err.status || 500).json({ error: err.status ? err.message : 'Something went wrong on the server' });
 });
 
 const port = process.env.PORT || 4000;

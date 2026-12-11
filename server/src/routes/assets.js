@@ -115,9 +115,13 @@ router.get('/', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.get('/categories', async (_req, res, next) => {
+router.get('/categories', async (req, res, next) => {
   try {
-    const { rows } = await query('SELECT DISTINCT category FROM assets ORDER BY category');
+    const scope = scopeFor(req.user, 1);
+    const { rows } = await query(
+      `SELECT DISTINCT category FROM assets a WHERE ${scope.sql} ORDER BY category`,
+      scope.params,
+    );
     res.json({ categories: rows.map((row) => row.category) });
   } catch (e) { next(e); }
 });
@@ -234,6 +238,24 @@ router.patch('/:id', requireRole('admin', 'department_head'), async (req, res, n
       return res.status(404).json({ error: 'Asset not found or not accessible' });
     }
     const oldStatus = current.status;
+    if (p.name || p.category || p.purchase_date) {
+      const duplicate = await client.query(
+        `SELECT id FROM assets
+         WHERE id<>$1 AND department_id=$2 AND lower(name)=lower($3)
+           AND category=$4 AND purchase_date=$5::date`,
+        [
+          id,
+          current.department_id,
+          p.name || current.name,
+          p.category || current.category,
+          (p.purchase_date || new Date(current.purchase_date)).toISOString().slice(0, 10),
+        ],
+      );
+      if (duplicate.rows[0]) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ error: 'An identical asset already exists in this department' });
+      }
+    }
     const fields = Object.entries(p);
     const sets = fields.map(([key], i) => `${key}=$${i + 2}`);
     const values = fields.map(([, value]) => value instanceof Date ? value.toISOString().slice(0, 10) : value);

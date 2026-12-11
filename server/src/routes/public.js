@@ -10,7 +10,7 @@ router.get('/assets/:identifier', async (req, res, next) => {
       return res.status(404).json({ error: 'Invalid QR code' });
     }
     const { rows } = await query(
-      `SELECT a.asset_code,a.name,a.category,a.status,d.name AS department_name,d.code AS department_code
+      `SELECT a.id,a.asset_code,a.name,a.category,a.status,d.name AS department_name,d.code AS department_code
        FROM assets a JOIN departments d ON d.id=a.department_id
        WHERE a.qr_identifier=$1`,
       [identifier],

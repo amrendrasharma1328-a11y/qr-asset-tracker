@@ -24,3 +24,26 @@ export async function api(path, { method = 'GET', body } = {}) {
   }
   return data;
 }
+
+export async function apiBlob(path, filename) {
+  const token = tokenStore.get();
+  let res;
+  try {
+    res = await fetch(`/api${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  } catch {
+    throw new Error('Cannot reach the server. Check your connection.');
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && token) window.dispatchEvent(new Event('auth:expired'));
+    throw Object.assign(new Error(data.error || 'Download failed'), { status: res.status });
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}

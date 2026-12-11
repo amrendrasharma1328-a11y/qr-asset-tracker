@@ -5,8 +5,10 @@ import { api } from '../api.js';
 import { ROLE_LABEL, timeAgo } from './ui.jsx';
 
 const NAV = [
-  { to: '/', label: 'Dashboard', icon: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z' },
+  { to: '/dashboard', label: 'Dashboard', icon: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z' },
   { to: '/assets', label: 'Assets', icon: 'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8' },
+  { to: '/reports', label: 'Reports', icon: 'M4 19V9M10 19V5M16 19v-7M22 19V3M2 21h20' },
+  { to: '/activity', label: 'Activity', icon: 'M3 12a9 9 0 101.8-5.4M3 3v6h6M12 7v5l3 2' },
 ];
 const Icon = ({ d }) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 
@@ -81,9 +83,10 @@ export default function Layout() {
       <aside className={`sidebar ${drawer ? 'open' : ''}`}>
         <div className="brand"><span className="logo"><i /><i /><i /><i /></span>AssetTrace</div>
         <nav>
-          {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === '/'} className="nav-item"><Icon d={n.icon} />{n.label}</NavLink>
+          {NAV.filter((n) => n.to !== '/management' || user.role === 'admin').map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.to === '/dashboard'} className="nav-item"><Icon d={n.icon} />{n.label}</NavLink>
           ))}
+          {user.role === 'admin' && <NavLink to="/management" className="nav-item"><Icon d="M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6v.2h-4V21a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1-2.8-2.8.1-.1a1.7 1.7 0 00.3-1.9A1.7 1.7 0 003 14H3v-4h.1a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 001.9.3A1.7 1.7 0 0011 3V3h4v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1L20.8 7l-.1.1a1.7 1.7 0 00-.3 1.9 1.7 1.7 0 001.6 1h.2v4H22a1.7 1.7 0 00-2.6 1z" />Management</NavLink>}
         </nav>
         <div className="side-foot">
           <div className="faint">Signed in as</div>
@@ -104,7 +107,7 @@ export default function Layout() {
         <main className="content"><Outlet /></main>
       </div>
       <nav className="bottom-nav" aria-label="Primary">
-        {NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/'} className="bn-item"><Icon d={n.icon} />{n.label}</NavLink>)}
+        {NAV.slice(0, 3).map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/dashboard'} className="bn-item"><Icon d={n.icon} />{n.label}</NavLink>)}
       </nav>
     </div>
   );

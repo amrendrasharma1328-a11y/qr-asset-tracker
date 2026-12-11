@@ -4,6 +4,12 @@ import Layout from './components/Layout.jsx';
 import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Assets from './pages/Assets.jsx';
+import AssetDetail from './pages/AssetDetail.jsx';
+import QRPage from './pages/QRPage.jsx';
+import Reports from './pages/Reports.jsx';
+import Activity from './pages/Activity.jsx';
+import Management from './pages/Management.jsx';
+import Landing from './pages/Landing.jsx';
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -17,10 +23,16 @@ export default function App() {
   const { user } = useAuth();
   return (
     <Routes>
-      <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
+      <Route path="/" element={<Landing />} />
+      <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <Login />} />
+      <Route path="/qr/:identifier" element={<QRPage />} />
       <Route element={<Protected><Layout /></Protected>}>
-        <Route index element={<Dashboard />} />
+        <Route path="dashboard" element={<Dashboard />} />
         <Route path="assets" element={<Assets />} />
+        <Route path="assets/:id" element={<AssetDetail />} />
+        <Route path="reports" element={<Reports />} />
+        <Route path="activity" element={<Activity />} />
+        <Route path="management" element={<Management />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
