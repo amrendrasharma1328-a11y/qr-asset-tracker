@@ -235,11 +235,20 @@ Deploy `server/` to Render, Railway, Fly.io, or another Node host:
 - Build: `npm install --prefix server`
 - Start: `npm start --prefix server`
 - Set `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CLIENT_ORIGIN`, and `TRUST_PROXY`
+- Set `CLIENT_ORIGIN` to the exact deployed frontend origin (for example `https://app.example.com`)
 - Set `SERVE_CLIENT=false` when frontend and backend are deployed separately
 
 ### Frontend
 
 Build with `npm run build --prefix client` and deploy `client/dist` to Vercel, Netlify, Cloudflare Pages, or a static host. Configure the host to rewrite unknown routes to `index.html`.
+
+Set this frontend build variable to the public backend URL:
+
+```bash
+VITE_API_URL=https://your-api.example.com
+```
+
+The frontend will otherwise call `/api` on the static host, which produces a 404 when the backend is deployed separately.
 
 For a single-host deployment, set `SERVE_CLIENT=true` after building the frontend and deploy the repository with `client/dist` available to the backend.
 

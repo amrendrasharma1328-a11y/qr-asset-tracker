@@ -1,4 +1,8 @@
 const KEY = 'assettrace.token';
+const API_BASE = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+
+export const apiUrl = (path) => `${API_BASE}/api${path}`;
+
 export const tokenStore = {
   get: () => localStorage.getItem(KEY),
   set: (t) => localStorage.setItem(KEY, t),
@@ -9,13 +13,17 @@ export async function api(path, { method = 'GET', body } = {}) {
   const token = tokenStore.get();
   let res;
   try {
-    res = await fetch(`/api${path}`, {
+    res = await fetch(apiUrl(path), {
       method,
       headers: { ...(body && { 'Content-Type': 'application/json' }), ...(token && { Authorization: `Bearer ${token}` }) },
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new Error('Cannot reach the server. Check your connection.');
+    throw new Error(
+      import.meta.env.PROD && !API_BASE
+        ? 'API is not configured. Set VITE_API_URL to the deployed backend URL.'
+        : 'Cannot reach the server. Check your connection.',
+    );
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -29,9 +37,13 @@ export async function apiBlob(path, filename) {
   const token = tokenStore.get();
   let res;
   try {
-    res = await fetch(`/api${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    res = await fetch(apiUrl(path), { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   } catch {
-    throw new Error('Cannot reach the server. Check your connection.');
+    throw new Error(
+      import.meta.env.PROD && !API_BASE
+        ? 'API is not configured. Set VITE_API_URL to the deployed backend URL.'
+        : 'Cannot reach the server. Check your connection.',
+    );
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
