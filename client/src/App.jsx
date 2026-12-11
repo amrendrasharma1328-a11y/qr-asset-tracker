@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
 import { useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
 import Login from './pages/Login.jsx';
@@ -24,21 +25,24 @@ function Protected({ children }) {
 export default function App() {
   const { user } = useAuth();
   return (
-    <Routes>
-      <Route path="/" element={<Landing />} />
-      <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <Login />} />
-      <Route path="/signup" element={user ? <Navigate to="/dashboard" replace /> : <Signup />} />
-      <Route path="/qr/:identifier" element={<QRPage />} />
-      <Route element={<Protected><Layout /></Protected>}>
-        <Route path="dashboard" element={<Dashboard />} />
-        <Route path="assets" element={<Assets />} />
-        <Route path="assets/:id" element={<AssetDetail />} />
-        <Route path="reports" element={<Reports />} />
-        <Route path="activity" element={<Activity />} />
-        <Route path="management" element={<Management />} />
-        <Route path="requests" element={<Requests />} />
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <>
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <Login />} />
+        <Route path="/signup" element={user ? <Navigate to="/dashboard" replace /> : <Signup />} />
+        <Route path="/qr/:identifier" element={<QRPage />} />
+        <Route element={<Protected><Layout /></Protected>}>
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="assets" element={<Assets />} />
+          <Route path="assets/:id" element={<AssetDetail />} />
+          <Route path="reports" element={<Reports />} />
+          <Route path="activity" element={<Activity />} />
+          <Route path="management" element={<Management />} />
+          <Route path="requests" element={<Requests />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <Analytics />
+    </>
   );
 }
