@@ -248,6 +248,8 @@ Set this frontend build variable to the public backend URL:
 VITE_API_URL=https://your-api.example.com
 ```
 
+This repository includes `client/.env.production` with the current deployed backend URL.
+
 The frontend will otherwise call `/api` on the static host, which produces a 404 when the backend is deployed separately.
 
 For a single-host deployment, set `SERVE_CLIENT=true` after building the frontend and deploy the repository with `client/dist` available to the backend.
