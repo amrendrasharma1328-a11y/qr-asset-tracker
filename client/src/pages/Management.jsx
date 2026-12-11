@@ -23,7 +23,10 @@ function UserForm({ departments, onClose, onSaved }) {
       const body = { ...form, department_id: form.role === 'admin' ? null : Number(form.department_id) };
       if (!body.email) delete body.email;
       if (!body.password) delete body.password;
-      await api('/management/users', { method: 'POST', body });
+      const result = await api('/management/users', { method: 'POST', body });
+      if (result.generated_password) {
+        window.alert(`User created.\nEmail: ${result.user.email}\nTemporary password: ${result.generated_password}`);
+      }
       onSaved();
     } catch (e) { setError(e.message); }
   };

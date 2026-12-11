@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
+import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { pool, query } from '../db.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
@@ -141,21 +142,39 @@ router.post('/users', requireRole('admin'), async (req, res, next) => {
   try {
     const p = parse(z.object({
       name: z.string().trim().min(2).max(120),
-      email: z.string().trim().toLowerCase().email().max(160),
-      password: z.string().min(8).max(200),
+      email: z.string().trim().toLowerCase().email().max(160).optional().or(z.literal('')),
+      password: z.string().min(8).max(200).optional().or(z.literal('')),
       role: z.enum(['admin', 'department_head', 'staff']),
       department_id: z.coerce.number().int().positive().nullable().optional(),
     }), req.body, res);
     if (!p) return;
     if (p.role !== 'admin' && !p.department_id) return res.status(400).json({ error: 'Department is required for this role' });
     if (p.role === 'admin' && p.department_id) return res.status(400).json({ error: 'Admins cannot belong to a department' });
-    const passwordHash = await bcrypt.hash(p.password, 12);
+    let email = p.email || '';
+    if (!email) {
+      const department = p.department_id
+        ? await query('SELECT code FROM departments WHERE id=$1', [p.department_id])
+        : null;
+      const prefix = p.name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ' ').trim().split(' ')[0] || 'user';
+      const suffix = department?.rows[0]?.code.toLowerCase() || 'admin';
+      for (let i = 1; i <= 50; i++) {
+        const candidate = `${prefix}${i > 1 ? i : ''}.${suffix}@college.edu`;
+        const existing = await query('SELECT 1 FROM users WHERE email=$1', [candidate]);
+        if (!existing.rows[0]) {
+          email = candidate;
+          break;
+        }
+      }
+      if (!email) return res.status(409).json({ error: 'Could not generate a unique email' });
+    }
+    const generatedPassword = p.password || randomBytes(9).toString('base64url');
+    const passwordHash = await bcrypt.hash(generatedPassword, 12);
     const { rows } = await query(
       `INSERT INTO users(name,email,password_hash,role,department_id)
        VALUES($1,$2,$3,$4,$5) RETURNING id,name,email,role,department_id,is_active,created_at`,
-      [p.name, p.email, passwordHash, p.role, p.department_id || null],
+      [p.name, email, passwordHash, p.role, p.department_id || null],
     );
-    res.status(201).json({ user: rows[0] });
+    res.status(201).json({ user: rows[0], generated_password: p.password ? undefined : generatedPassword });
   } catch (e) {
     if (e.code === '23505') return res.status(409).json({ error: 'A user with this email already exists' });
     next(e);
