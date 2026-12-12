@@ -85,10 +85,13 @@ export default function Assets() {
     const qs = new URLSearchParams({ ...(q && { q }), ...(status && { status }), ...(category && { category }), ...(department && { department_id: department }), page, limit: 20 });
     api(`/assets?${qs}`).then(setData).catch((e) => setError(e.message));
   };
+  const loadCategories = () => {
+    api('/assets/categories').then((d) => setCategories(d.categories)).catch((e) => setError(e.message));
+  };
   useEffect(load, [q, status, category, department, page]);
   useEffect(() => {
     api('/management/departments').then((d) => setDepartments(d.departments)).catch(() => {});
-    api('/assets/categories').then((d) => setCategories(d.categories)).catch(() => {});
+    loadCategories();
   }, []);
 
   const setFilter = (key, value) => {
@@ -137,7 +140,7 @@ export default function Assets() {
           </>
         )}
       </Frame>
-      {form && <AssetForm asset={form.id ? form : null} departments={departments} onClose={() => setForm(null)} onSaved={() => { setForm(null); load(); }} />}
+      {form && <AssetForm asset={form.id ? form : null} departments={departments} onClose={() => setForm(null)} onSaved={() => { setForm(null); load(); loadCategories(); }} />}
     </>
   );
 }

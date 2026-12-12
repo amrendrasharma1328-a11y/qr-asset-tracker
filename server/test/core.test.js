@@ -40,6 +40,10 @@ test('core asset, QR, allotment, transfer, reports and history workflows', async
   assert.equal(created.response.status, 201);
   const asset = created.data.asset;
 
+  const categories = await request('/assets/categories', { token });
+  assert.equal(categories.response.status, 200);
+  assert.ok(categories.data.categories.includes(body.category));
+
   const duplicate = await request('/assets', { method: 'POST', token, body: JSON.stringify(body) });
   assert.equal(duplicate.response.status, 409);
 
