@@ -4,13 +4,16 @@ DROP SEQUENCE IF EXISTS asset_code_seq;
 
 CREATE TYPE user_role AS ENUM ('admin', 'department_head', 'staff');
 CREATE TYPE asset_status AS ENUM ('in_use', 'in_store', 'under_repair', 'disposed');
+-- this is above user_role and asset_status type creation, which is used in users and assets table respectively
 
 CREATE TABLE departments (
   id SERIAL PRIMARY KEY,
+  -- serial is used to auto increment the id for each department
   code VARCHAR(10) UNIQUE NOT NULL,
   name VARCHAR(120) UNIQUE NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- above is department table creation, which is used in users and assets table as foreign key
 
 CREATE TABLE users (
   id SERIAL PRIMARY KEY,

@@ -10,6 +10,7 @@ const NAV = [
   { to: '/reports', label: 'Reports', icon: 'M4 19V9M10 19V5M16 19v-7M22 19V3M2 21h20' },
   { to: '/activity', label: 'Activity', icon: 'M3 12a9 9 0 101.8-5.4M3 3v6h6M12 7v5l3 2' },
 ];
+
 const Icon = ({ d }) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 
 function useOutside(ref, onOut) {
@@ -24,7 +25,7 @@ function Notifications() {
   const [items, setItems] = useState([]);
   const ref = useRef(null);
   useOutside(ref, () => setOpen(false));
-  useEffect(() => { api('/dashboard/notifications').then((d) => setItems(d.notifications)).catch(() => {}); }, []);
+  useEffect(() => { api('/dashboard/notifications').then((d) => setItems(d.notifications)).catch(() => { }); }, []);
   return (
     <div className="pop-wrap" ref={ref}>
       <button className="icon-btn" aria-label="Notifications" onClick={() => setOpen(!open)}>
