@@ -22,6 +22,7 @@ CREATE TABLE users (
   password_hash TEXT NOT NULL,
   role user_role NOT NULL,
   department_id INT REFERENCES departments(id),
+  -- department_id is a foreign key referencing the departments table, which means that each user belongs to a department
   is_active BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK (role = 'admin' OR department_id IS NOT NULL)
@@ -65,6 +66,7 @@ CREATE SEQUENCE asset_code_seq START 1;
 CREATE TABLE asset_allotments (
   id SERIAL PRIMARY KEY,
   asset_id INT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+  -- asset_id is a foreign key referencing the assets table, which means that each allotment is associated with an asset also here ON DELETE CASCADE is used to delete the allotment if the asset is deleted this is beacuse due to referencial integrity we cannot delete the asset if it is allotted to a user
   user_id INT NOT NULL REFERENCES users(id),
   allotted_by INT REFERENCES users(id),
   allotted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -103,10 +105,15 @@ FOR EACH ROW EXECUTE FUNCTION prevent_transfer_history_changes();
 CREATE TABLE activity_log (
   id SERIAL PRIMARY KEY,
   asset_id INT REFERENCES assets(id) ON DELETE SET NULL,
+  -- asset_id is a foreign key referencing the assets table, which means that each activity log entry is associated with an asset also here ON DELETE SET NULL is used to set the asset_id to null if the asset is deleted this is beacuse we want to keep the activity log even if the asset is deleted
   user_id INT REFERENCES users(id),
+  -- user_id is a foreign key referencing the users table, which means that each activity log entry is associated with a user
   department_id INT REFERENCES departments(id),
+  -- department_id is a foreign key referencing the departments table, which means that each activity log entry is associated with a department
   action VARCHAR(40) NOT NULL,
   details TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_activity_created ON activity_log(created_at DESC);
+-- abobe index is created on activity_log table to improve the performance of queries that filter or sort by the created_at column
+-- above is activity log table creation, which is used to log the activities performed by users on assets and departments
